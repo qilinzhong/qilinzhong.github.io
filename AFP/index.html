@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFP: A Policy That Has Never Seen Its Robot</title>
+<meta name="description" content="AFP removes the robot from the policy&rsquo;s observation and reads its action field at the gripper&rsquo;s cell, so a policy trained on one robot runs zero-shot on new arms and grippers.">
+<link rel="canonical" href="https://qilinzhong.github.io/AFP/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A Policy That Has Never Seen Its Robot: Action Fields for Visuomotor Imitation">
+<meta property="og:description" content="AFP removes the robot from the policy&rsquo;s observation and reads its action field at the gripper&rsquo;s cell, so a policy trained on one robot runs zero-shot on new arms and grippers.">
+<meta property="og:url" content="https://qilinzhong.github.io/AFP/">
+<meta property="og:image" content="https://qilinzhong.github.io/AFP/media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-work="afp">
+<div id="site-nav"></div>
+
+<header class="hero wrap">
+  <h1 class="title"><span class="name">A Policy That Has Never Seen Its Robot</span>:<br>Action Fields for Visuomotor Imitation</h1>
+  <p class="authors">
+    <span class="au">Qilin Zhong<sup>1</sup></span>,
+    <span class="au">Xuji Zhang<sup>1</sup></span>,
+    <span class="au">Zichen Zhang<sup>1</sup></span>,
+    <span class="au">Jian Di<sup>1</sup></span>,
+    <span class="au">Kun Li<sup>2</sup></span>,
+    <span class="au">Zerui Li<sup>3,&dagger;</sup></span>,
+    <span class="au">Wenjun Lv<sup>1</sup></span>
+  </p>
+  <p class="affil afp-affil"><sup>1</sup>University of Science and Technology of China<br><sup>2</sup>Institute of Advanced Technology, University of Science and Technology of China<br><sup>3</sup>Institute of Artificial Intelligence, Hefei Comprehensive National Science Center</p>
+  <p class="note"><sup>&dagger;</sup>Corresponding author</p>
+  <nav class="buttons" aria-label="Paper resources">
+    <a class="btn" href="https://arxiv.org/abs/2612.01430"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>arXiv</a>
+    <a class="btn" href="#video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>Video</a>
+    <a class="btn" href="https://github.com/qilinzhong/AFP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>Code<span class="soon">soon</span></a>
+    <a class="btn" href="#bibtex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4H8a3 3 0 0 0 3 3v2a5 5 0 0 1-5-5V8a1 1 0 0 1 1-1zM15 7h4v4h-3a3 3 0 0 0 3 3v2a5 5 0 0 1-5-5V8a1 1 0 0 1 1-1z"/></svg>BibTeX</a>
+  </nav>
+</header>
+
+<section class="wrap teaser" aria-label="Zero-shot runs on a new robot">
+  <p class="pkey"><span class="ki"><span class="k l">Left</span>xArm7 &middot; training robot</span><span class="ki"><span class="k r">Right</span>Dobot CR5A &middot; <b>zero-shot</b>, never seen in training</span></p>
+  <div class="pgrid">
+    <figure class="pair"><video src="media/teaser-cups.mp4" poster="media/teaser-cups.jpg" width="960" height="408" autoplay muted loop playsinline data-auto></video><span class="tag">Cup in Cup</span><span class="speed">8&times;</span></figure>
+    <figure class="pair"><video src="media/teaser-stack.mp4" poster="media/teaser-stack.jpg" width="960" height="408" autoplay muted loop playsinline data-auto></video><span class="tag">Block on Block</span><span class="speed">8&times;</span></figure>
+    <figure class="pair"><video src="media/teaser-banana.mp4" poster="media/teaser-banana.jpg" width="960" height="408" autoplay muted loop playsinline data-auto></video><span class="tag">Banana in Box</span><span class="speed">8&times;</span></figure>
+    <figure class="pair"><video src="media/teaser-tower.mp4" poster="media/teaser-tower.jpg" width="960" height="408" autoplay muted loop playsinline data-auto></video><span class="tag">Ring on Peg</span><span class="speed">8&times;</span></figure>
+  </div>
+  <p class="cap">Trained only on xArm7 demonstrations, the same AFP checkpoint runs on a Dobot CR5A, whose arm and gripper both differ, with no CR5A data and no retraining. One successful trial per task on each robot, 8&times; the recording speed.</p>
+</section>
+
+<section class="wrap narrow tldr">
+  <p><strong>TL;DR</strong>AFP deletes the whole robot from the policy&rsquo;s observation. It predicts an action chunk for every cell of a top-down heightmap and executes only the one at the gripper&rsquo;s cell, so the robot&ndash;scene relation is carried by <em>where</em> the output is read. Trained on one robot, it retains <b>86&ndash;100%</b> of its success on nine new simulated robots and <b>84&ndash;100%</b> when moved from a real xArm7 to a Dobot CR5A.</p>
+</section>
+
+<section class="block wrap narrow abstract" id="abstract">
+  <h2>Abstract</h2>
+  <p>Visuomotor policies remain bound to the robot that collected their demonstrations, arm and gripper alike. Cross-embodiment methods remove the robot from the observation but leave a rendered substitute or the real gripper in it to convey the robot&ndash;scene relation. However, the policy then still relies on a robot in its view. To address this, we propose the Action Field Policy (AFP), which expresses this relation through where its output is read rather than through the observation or the gripper&rsquo;s position on the table as an input. For every cell of a top-down grid over the table, AFP predicts the action chunk the gripper would execute there and executes only the one at the gripper&rsquo;s cell. Its observation is a heightmap built from RGB-D images with the arm and the gripper deleted. Experiments show that policies trained on a single robot transfer zero-shot to nine simulated robots while retaining 86&ndash;100% of their source success rates and from a real xArm7 to a Dobot CR5A while retaining 84&ndash;100%, exceeding the best baseline on every task.</p>
+</section>
+
+<section class="block wrap" id="idea">
+  <div class="prose center">
+    <span class="kicker">Idea</span>
+    <h2>The robot does not need to be in the picture</h2>
+    <p>Prior methods keep the new robot in the observation, draw the source robot in its place, or keep the gripper, because the robot conveys how it is positioned relative to the objects. AFP erases the whole robot and expresses this relation through where its output is read: if a policy predicts an action for every location in the scene, executing the one at the gripper&rsquo;s location suffices.</p>
+  </div>
+  <figure>
+    <div class="media white"><a href="media/fig1.png" target="_blank" rel="noopener"><img src="media/fig1.png" width="2400" height="756" alt="A policy trained on one robot in the Square task runs on nine new robots; prior approaches keep the robot, draw the source robot, or keep the gripper, while AFP erases the whole robot."></a></div>
+    <figcaption>In the simulated Square task, a policy trained only on the robot on the left runs without retraining on nine new robots, three arms each with three grippers. From left to right, the prior approaches in (a) keep the whole new robot, replace it with a drawn source robot, or keep only the gripper, while AFP in (b) erases the whole robot. Each curve is one rollout on a new robot, 900 per column. The end of a curve marks the nut&rsquo;s final state, and the bar at the end of each band gives the share of rollouts ending in that state.</figcaption>
+  </figure>
+</section>
+
+<section class="block wrap" id="method">
+  <div class="prose center">
+    <span class="kicker">Method</span>
+    <h2>Robot-erased heightmap and action field</h2>
+    <ol class="steps">
+      <li><b>Robot-erased heightmap.</b> The arm and the gripper are deleted from the points of two RGB-D cameras, and the rest is fused into a top-down heightmap. Occluded cells keep their remembered values, so no robot outline remains. The gripper&rsquo;s height, orientation and last open/close command enter as scalars shared by all cells.</li>
+      <li><b>Action field.</b> A translation-equivariant U-Net turns the heightmap into a feature field. For every cell it gives the action chunk the gripper would execute there; the policy reads it only at the gripper&rsquo;s cell. The gripper&rsquo;s position is not an input and only selects which cell is read.</li>
+    </ol>
+  </div>
+  <figure>
+    <div class="media white"><a href="media/fig2.png" target="_blank" rel="noopener"><img src="media/fig2.png" width="2400" height="837" loading="lazy" alt="Pipeline of AFP: robot erasure, max-height fusion and filling of occluded cells give the heightmap; a U-Net computes the feature field, which is read at the gripper's cell to condition a diffusion head."></a></div>
+    <figcaption>AFP deletes the robot from the points of both cameras, fuses the remaining points into the robot-erased heightmap <i>H</i><sub>t</sub>, and fills occluded cells from memory or, for a grasped object, with its cells carried along with the tool center point. A translation-equivariant U-Net, modulated by the gripper state <i>c</i><sub>t</sub>, computes the feature field <i>F</i><sub>t</sub> from <i>H</i><sub>t</sub>; the policy reads it only at the gripper&rsquo;s cell <i>p</i><sub>t</sub> and generates an action chunk for the robot&rsquo;s own controller. The action field in the figure is obtained by applying this readout at every cell; its arrows show direction only.</figcaption>
+  </figure>
+
+  <h3>Every cell answers</h3>
+  <figure>
+    <div class="media white fit" style="--fit:760px"><a href="media/fig3.png" target="_blank" rel="noopener"><img src="media/fig3.png" width="1400" height="811" loading="lazy" alt="Action fields of a Stack episode before and after the grasp."></a></div>
+    <figcaption class="prose center">Two time steps of one successful Stack episode on the source robot. Before the grasp the arrows converge on the red block to be grasped, and after the grasp on the green block that the red block is to be placed on. The dots trace the 16-step action chunk read out at the gripper&rsquo;s cell; the filled dots mark the first 8 steps, which are executed.</figcaption>
+  </figure>
+  <figure>
+    <div class="media"><video data-src="media/field.mp4" poster="media/field.jpg" width="1280" height="508" muted loop playsinline data-auto></video></div>
+    <figcaption class="prose center">The action field in all five simulation tasks, re-queried at every control step on the source robot (1.5&times; real time). Each arrow shows where the gripper would move from that cell; blue means the gripper is open, orange closed. The ghost arm is solved by inverse kinematics from the recorded end-effector pose.</figcaption>
+  </figure>
+</section>
+
+<section class="block wrap" id="simulation">
+  <div class="prose center">
+    <span class="kicker">Experiments</span>
+    <h2>Simulation: nine new robots</h2>
+    <p>Five MimicGen tasks in robosuite. Every method is trained on 200 demonstrations from a Panda with a Robotiq 2F-85 gripper and evaluated, without retraining, on nine target robots: the UR5e, Sawyer and IIWA arms, each with the Robotiq 2F-85, the Panda gripper and the Rethink gripper. On average over the nine, AFP retains <b>86&ndash;100%</b> of its source success rate, the largest share of all methods on every task, while the best baseline on each task retains 52&ndash;94%.</p>
+  </div>
+  <figure>
+    <div class="media white fit" style="--fit:760px"><a href="media/fig4.png" target="_blank" rel="noopener"><img src="media/fig4.png" width="1400" height="551" loading="lazy" alt="The simulated arms and grippers, source robot in teal and zero-shot targets in orange, and the five tasks."></a></div>
+    <figcaption class="prose center">(a) The arms, each with the Robotiq 2F-85, and (b) the grippers; teal marks the source robot used for training and orange the zero-shot targets. (c) Each task at the end of a successful episode on the source robot.</figcaption>
+  </figure>
+  <figure>
+    <div class="media"><video data-src="media/sim-curves.mp4" poster="media/sim-curves.jpg" width="1280" height="538" muted loop playsinline data-auto></video></div>
+    <figcaption>Outcomes on the nine new robots in Square, Coffee and Three Piece Assembly. The columns Whole robot, Drawn robot and Gripper kept are Vanilla DP, Mirage and Adapt3R. Each line bundles five rollouts and ends in one of three outcomes, 2700 rollouts per column (9 robots &times; 3 seeds &times; 100). The paths of the lines are drawn for illustration; where each line ends comes from the evaluation records.</figcaption>
+  </figure>
+
+  <div class="tabbar" role="tablist" aria-label="Simulation results">
+    <button class="tab" role="tab" id="tab-s-ret" aria-controls="p-s-ret" aria-selected="true">Retained success</button>
+    <button class="tab" role="tab" id="tab-s-square" aria-controls="p-s-square" aria-selected="false" tabindex="-1">Square</button>
+    <button class="tab" role="tab" id="tab-s-stack" aria-controls="p-s-stack" aria-selected="false" tabindex="-1">Stack</button>
+    <button class="tab" role="tab" id="tab-s-coffee" aria-controls="p-s-coffee" aria-selected="false" tabindex="-1">Coffee</button>
+    <button class="tab" role="tab" id="tab-s-threading" aria-controls="p-s-threading" aria-selected="false" tabindex="-1">Threading</button>
+    <button class="tab" role="tab" id="tab-s-tpa" aria-controls="p-s-tpa" aria-selected="false" tabindex="-1">TPA</button>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-s-ret" aria-labelledby="tab-s-ret">
+    <div class="task-head"><b>Retained success on the nine new robots</b><span>AFP keeps the largest share of its source success on every task.</span></div>
+<div class="tbl-wrap"><table class="res"><thead><tr><th>Method</th><th>Square</th><th>Stack</th><th>Coffee</th><th>Threading</th><th>TPA</th></tr></thead><tbody>
+<tr class="us"><td>AFP (ours)</td><td class="b">100<span class="cb"><i style="width:100%"></i></span></td><td class="b">99<span class="cb"><i style="width:99%"></i></span></td><td class="b">86<span class="cb"><i style="width:86%"></i></span></td><td class="b">90<span class="cb"><i style="width:90%"></i></span></td><td class="b">93<span class="cb"><i style="width:93%"></i></span></td></tr>
+<tr><td>Mirage</td><td class="s">85<span class="cb"><i style="width:85%"></i></span></td><td class="s">94<span class="cb"><i style="width:94%"></i></span></td><td>49<span class="cb"><i style="width:49%"></i></span></td><td class="s">75<span class="cb"><i style="width:75%"></i></span></td><td class="s">55<span class="cb"><i style="width:55%"></i></span></td></tr>
+<tr><td>ARRO</td><td>66<span class="cb"><i style="width:66%"></i></span></td><td>82<span class="cb"><i style="width:82%"></i></span></td><td>36<span class="cb"><i style="width:36%"></i></span></td><td class="na">&mdash;</td><td>38<span class="cb"><i style="width:38%"></i></span></td></tr>
+<tr><td>Adapt3R</td><td>84<span class="cb"><i style="width:84%"></i></span></td><td>84<span class="cb"><i style="width:84%"></i></span></td><td class="s">52<span class="cb"><i style="width:52%"></i></span></td><td>44<span class="cb"><i style="width:44%"></i></span></td><td class="s">55<span class="cb"><i style="width:55%"></i></span></td></tr>
+<tr><td>Vanilla DP</td><td>23<span class="cb"><i style="width:23%"></i></span></td><td>82<span class="cb"><i style="width:82%"></i></span></td><td>1<span class="cb"><i style="width:1%"></i></span></td><td>30<span class="cb"><i style="width:30%"></i></span></td><td>8<span class="cb"><i style="width:8%"></i></span></td></tr>
+</tbody></table></div>
+    <p class="tnote">Mean success rate over the nine target robots as a percentage of the success rate on the source robot (Table&nbsp;II of the paper), with success rates averaged over three seeds. &mdash;: source success rate below 10%, ratio not given. Best in bold, second best underlined.</p>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-s-square" aria-labelledby="tab-s-square" hidden>
+    <div class="task-head"><b>Square</b><span>Insert the square nut onto the peg.</span></div>
+<div class="tbl-wrap"><table class="res compact"><thead><tr><th>Method</th><th>S</th><th>A</th><th>A+P</th><th>A+R</th><th class="avg">Retained</th></tr></thead><tbody>
+<tr class="us"><td>AFP (ours)</td><td class="b">86<span class="cb"><i style="width:86%"></i></span></td><td class="b">82<span class="cb"><i style="width:82%"></i></span></td><td class="b">91<span class="cb"><i style="width:91%"></i></span></td><td class="b">84<span class="cb"><i style="width:84%"></i></span></td><td class="avg b">100</td></tr>
+<tr><td>Mirage</td><td>59<span class="cb"><i style="width:59%"></i></span></td><td>52<span class="cb"><i style="width:52%"></i></span></td><td>49<span class="cb"><i style="width:49%"></i></span></td><td>50<span class="cb"><i style="width:50%"></i></span></td><td class="avg s">85</td></tr>
+<tr><td>ARRO</td><td>32<span class="cb"><i style="width:32%"></i></span></td><td>29<span class="cb"><i style="width:29%"></i></span></td><td>13<span class="cb"><i style="width:13%"></i></span></td><td>21<span class="cb"><i style="width:21%"></i></span></td><td class="avg">66</td></tr>
+<tr><td>Adapt3R</td><td class="s">77<span class="cb"><i style="width:77%"></i></span></td><td class="s">75<span class="cb"><i style="width:75%"></i></span></td><td class="s">61<span class="cb"><i style="width:61%"></i></span></td><td class="s">60<span class="cb"><i style="width:60%"></i></span></td><td class="avg">84</td></tr>
+<tr><td>Vanilla DP</td><td>58<span class="cb"><i style="width:58%"></i></span></td><td>17<span class="cb"><i style="width:17%"></i></span></td><td>4<span class="cb"><i style="width:4%"></i></span></td><td>20<span class="cb"><i style="width:20%"></i></span></td><td class="avg">23</td></tr>
+</tbody></table></div>
+    <p class="tnote">Success rate (%) on the source robot (S, the Panda with the Robotiq 2F-85) and on the target arms with the source gripper (A), the Panda gripper (A+P) and the Rethink gripper (A+R), averaged over UR5e, Sawyer and IIWA and over three seeds (Fig.&nbsp;5 of the paper). Retained: mean over the nine target robots as a percentage of S. Best in bold, second best underlined.</p>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-s-stack" aria-labelledby="tab-s-stack" hidden>
+    <div class="task-head"><b>Stack</b><span>Stack the red cube on the green cube.</span></div>
+<div class="tbl-wrap"><table class="res compact"><thead><tr><th>Method</th><th>S</th><th>A</th><th>A+P</th><th>A+R</th><th class="avg">Retained</th></tr></thead><tbody>
+<tr class="us"><td>AFP (ours)</td><td class="b">98<span class="cb"><i style="width:98%"></i></span></td><td class="b">98<span class="cb"><i style="width:98%"></i></span></td><td class="b">99<span class="cb"><i style="width:99%"></i></span></td><td class="b">93<span class="cb"><i style="width:93%"></i></span></td><td class="avg b">99</td></tr>
+<tr><td>Mirage</td><td>91<span class="cb"><i style="width:91%"></i></span></td><td class="s">92<span class="cb"><i style="width:92%"></i></span></td><td>89<span class="cb"><i style="width:89%"></i></span></td><td class="s">75<span class="cb"><i style="width:75%"></i></span></td><td class="avg s">94</td></tr>
+<tr><td>ARRO</td><td class="s">92<span class="cb"><i style="width:92%"></i></span></td><td>91<span class="cb"><i style="width:91%"></i></span></td><td>74<span class="cb"><i style="width:74%"></i></span></td><td>59<span class="cb"><i style="width:59%"></i></span></td><td class="avg">82</td></tr>
+<tr><td>Adapt3R</td><td class="b">98<span class="cb"><i style="width:98%"></i></span></td><td class="b">98<span class="cb"><i style="width:98%"></i></span></td><td class="s">93<span class="cb"><i style="width:93%"></i></span></td><td>56<span class="cb"><i style="width:56%"></i></span></td><td class="avg">84</td></tr>
+<tr><td>Vanilla DP</td><td>91<span class="cb"><i style="width:91%"></i></span></td><td>89<span class="cb"><i style="width:89%"></i></span></td><td>76<span class="cb"><i style="width:76%"></i></span></td><td>59<span class="cb"><i style="width:59%"></i></span></td><td class="avg">82</td></tr>
+</tbody></table></div>
+    <p class="tnote">Success rate (%) on the source robot (S, the Panda with the Robotiq 2F-85) and on the target arms with the source gripper (A), the Panda gripper (A+P) and the Rethink gripper (A+R), averaged over UR5e, Sawyer and IIWA and over three seeds (Fig.&nbsp;5 of the paper). Retained: mean over the nine target robots as a percentage of S. Best in bold, second best underlined.</p>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-s-coffee" aria-labelledby="tab-s-coffee" hidden>
+    <div class="task-head"><b>Coffee</b><span>Put the coffee pod into the machine and close the lid.</span></div>
+<div class="tbl-wrap"><table class="res compact"><thead><tr><th>Method</th><th>S</th><th>A</th><th>A+P</th><th>A+R</th><th class="avg">Retained</th></tr></thead><tbody>
+<tr class="us"><td>AFP (ours)</td><td class="b">95<span class="cb"><i style="width:95%"></i></span></td><td class="b">95<span class="cb"><i style="width:95%"></i></span></td><td class="b">86<span class="cb"><i style="width:86%"></i></span></td><td class="b">64<span class="cb"><i style="width:64%"></i></span></td><td class="avg b">86</td></tr>
+<tr><td>Mirage</td><td>90<span class="cb"><i style="width:90%"></i></span></td><td>88<span class="cb"><i style="width:88%"></i></span></td><td class="s">38<span class="cb"><i style="width:38%"></i></span></td><td>6<span class="cb"><i style="width:6%"></i></span></td><td class="avg">49</td></tr>
+<tr><td>ARRO</td><td>90<span class="cb"><i style="width:90%"></i></span></td><td>90<span class="cb"><i style="width:90%"></i></span></td><td>3<span class="cb"><i style="width:3%"></i></span></td><td>5<span class="cb"><i style="width:5%"></i></span></td><td class="avg">36</td></tr>
+<tr><td>Adapt3R</td><td class="b">95<span class="cb"><i style="width:95%"></i></span></td><td class="s">93<span class="cb"><i style="width:93%"></i></span></td><td>25<span class="cb"><i style="width:25%"></i></span></td><td class="s">28<span class="cb"><i style="width:28%"></i></span></td><td class="avg s">52</td></tr>
+<tr><td>Vanilla DP</td><td class="s">92<span class="cb"><i style="width:92%"></i></span></td><td>2<span class="cb"><i style="width:2%"></i></span></td><td>1<span class="cb"><i style="width:1%"></i></span></td><td>0<span class="cb"><i style="width:0%"></i></span></td><td class="avg">1</td></tr>
+</tbody></table></div>
+    <p class="tnote">Success rate (%) on the source robot (S, the Panda with the Robotiq 2F-85) and on the target arms with the source gripper (A), the Panda gripper (A+P) and the Rethink gripper (A+R), averaged over UR5e, Sawyer and IIWA and over three seeds (Fig.&nbsp;5 of the paper). Retained: mean over the nine target robots as a percentage of S. Best in bold, second best underlined.</p>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-s-threading" aria-labelledby="tab-s-threading" hidden>
+    <div class="task-head"><b>Threading</b><span>Insert the needle through the tripod&rsquo;s ring.</span></div>
+<div class="tbl-wrap"><table class="res compact"><thead><tr><th>Method</th><th>S</th><th>A</th><th>A+P</th><th>A+R</th><th class="avg">Retained</th></tr></thead><tbody>
+<tr class="us"><td>AFP (ours)</td><td class="s">69<span class="cb"><i style="width:69%"></i></span></td><td class="b">68<span class="cb"><i style="width:68%"></i></span></td><td class="b">56<span class="cb"><i style="width:56%"></i></span></td><td class="b">61<span class="cb"><i style="width:61%"></i></span></td><td class="avg b">90</td></tr>
+<tr><td>Mirage</td><td>65<span class="cb"><i style="width:65%"></i></span></td><td class="s">59<span class="cb"><i style="width:59%"></i></span></td><td class="s">53<span class="cb"><i style="width:53%"></i></span></td><td class="s">34<span class="cb"><i style="width:34%"></i></span></td><td class="avg s">75</td></tr>
+<tr><td>ARRO</td><td>3<span class="cb"><i style="width:3%"></i></span></td><td>2<span class="cb"><i style="width:2%"></i></span></td><td>4<span class="cb"><i style="width:4%"></i></span></td><td>1<span class="cb"><i style="width:1%"></i></span></td><td class="na avg">&mdash;</td></tr>
+<tr><td>Adapt3R</td><td class="b">70<span class="cb"><i style="width:70%"></i></span></td><td>38<span class="cb"><i style="width:38%"></i></span></td><td>36<span class="cb"><i style="width:36%"></i></span></td><td>19<span class="cb"><i style="width:19%"></i></span></td><td class="avg">44</td></tr>
+<tr><td>Vanilla DP</td><td>62<span class="cb"><i style="width:62%"></i></span></td><td>27<span class="cb"><i style="width:27%"></i></span></td><td>19<span class="cb"><i style="width:19%"></i></span></td><td>9<span class="cb"><i style="width:9%"></i></span></td><td class="avg">30</td></tr>
+</tbody></table></div>
+    <p class="tnote">Success rate (%) on the source robot (S, the Panda with the Robotiq 2F-85) and on the target arms with the source gripper (A), the Panda gripper (A+P) and the Rethink gripper (A+R), averaged over UR5e, Sawyer and IIWA and over three seeds (Fig.&nbsp;5 of the paper). Retained: mean over the nine target robots as a percentage of S. Best in bold, second best underlined.</p>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-s-tpa" aria-labelledby="tab-s-tpa" hidden>
+    <div class="task-head"><b>Three Piece Assembly</b><span>Insert two pieces into a fixed base, one after the other.</span></div>
+<div class="tbl-wrap"><table class="res compact"><thead><tr><th>Method</th><th>S</th><th>A</th><th>A+P</th><th>A+R</th><th class="avg">Retained</th></tr></thead><tbody>
+<tr class="us"><td>AFP (ours)</td><td class="b">80<span class="cb"><i style="width:80%"></i></span></td><td class="b">77<span class="cb"><i style="width:77%"></i></span></td><td class="b">74<span class="cb"><i style="width:74%"></i></span></td><td class="b">72<span class="cb"><i style="width:72%"></i></span></td><td class="avg b">93</td></tr>
+<tr><td>Mirage</td><td>50<span class="cb"><i style="width:50%"></i></span></td><td>48<span class="cb"><i style="width:48%"></i></span></td><td>10<span class="cb"><i style="width:10%"></i></span></td><td>26<span class="cb"><i style="width:26%"></i></span></td><td class="avg s">55</td></tr>
+<tr><td>ARRO</td><td>36<span class="cb"><i style="width:36%"></i></span></td><td>30<span class="cb"><i style="width:30%"></i></span></td><td>3<span class="cb"><i style="width:3%"></i></span></td><td>7<span class="cb"><i style="width:7%"></i></span></td><td class="avg">38</td></tr>
+<tr><td>Adapt3R</td><td class="s">77<span class="cb"><i style="width:77%"></i></span></td><td class="s">70<span class="cb"><i style="width:70%"></i></span></td><td class="s">11<span class="cb"><i style="width:11%"></i></span></td><td class="s">46<span class="cb"><i style="width:46%"></i></span></td><td class="avg s">55</td></tr>
+<tr><td>Vanilla DP</td><td>46<span class="cb"><i style="width:46%"></i></span></td><td>10<span class="cb"><i style="width:10%"></i></span></td><td>0<span class="cb"><i style="width:0%"></i></span></td><td>1<span class="cb"><i style="width:1%"></i></span></td><td class="avg">8</td></tr>
+</tbody></table></div>
+    <p class="tnote">Success rate (%) on the source robot (S, the Panda with the Robotiq 2F-85) and on the target arms with the source gripper (A), the Panda gripper (A+P) and the Rethink gripper (A+R), averaged over UR5e, Sawyer and IIWA and over three seeds (Fig.&nbsp;5 of the paper). Retained: mean over the nine target robots as a percentage of S. Best in bold, second best underlined.</p>
+  </div>
+
+  <details class="more">
+    <summary>Ablations: what each mechanism contributes</summary>
+    <figure>
+      <div class="media white"><a href="media/fig6.png" target="_blank" rel="noopener"><img src="media/fig6.png" width="2400" height="547" loading="lazy" alt="Success rates of AFP and three variants on Square, Stack and Coffee."></a></div>
+      <figcaption>Success rates of AFP and three variants, each changing one component, on Square, Stack and Coffee. <b>Position input</b> replaces the readout with a pooled feature and a position input; it is unaffected by the arm swap but succeeds markedly less often on Square and Coffee. <b>Robot added</b> and <b>Gripper added</b> add heightmap channels that contain the whole robot or only the gripper. Both match AFP on the source robot, but Robot added falls once the arm differs from the one seen in training, and Gripper added once the gripper differs.</figcaption>
+    </figure>
+  </details>
+</section>
+
+<section class="block wrap" id="real">
+  <div class="prose center">
+    <span class="kicker">Experiments</span>
+    <h2>Real robot: arm and gripper swapped together</h2>
+    <p>The source robot is a UFactory xArm7 with its stock gripper. The target, in another laboratory, is a Dobot CR5A with a Lebai LMG-90 gripper, so both its arm and its gripper differ. We collected 100 demonstrations per task on the xArm7 and none on the CR5A, and evaluated every method 50 times per task on each robot. On the CR5A, AFP retains <b>84&ndash;100%</b> of its xArm7 success rate and outperforms every baseline on all four tasks.</p>
+  </div>
+  <figure>
+    <div class="media white fit" style="--fit:860px"><a href="media/fig7a.png" target="_blank" rel="noopener"><img src="media/fig7a.png" width="1400" height="400" loading="lazy" alt="The xArm7 and the CR5A in two laboratories, seen by the same two cameras at matched poses."></a></div>
+    <figcaption class="prose center">The source xArm7 and the target CR5A seen by the two RGB-D cameras, moved to the CR5A and aligned to the poses they had relative to the xArm7&rsquo;s base. Rings mark the block centers measured in the xArm7 images, drawn at the same pixels in the CR5A images.</figcaption>
+  </figure>
+
+  <div class="tabbar" role="tablist" aria-label="Real-robot tasks">
+    <button class="tab" role="tab" id="tab-r-cups" aria-controls="p-r-cups" aria-selected="true">Cup in Cup</button>
+    <button class="tab" role="tab" id="tab-r-stack" aria-controls="p-r-stack" aria-selected="false" tabindex="-1">Block on Block</button>
+    <button class="tab" role="tab" id="tab-r-banana" aria-controls="p-r-banana" aria-selected="false" tabindex="-1">Banana in Box</button>
+    <button class="tab" role="tab" id="tab-r-tower" aria-controls="p-r-tower" aria-selected="false" tabindex="-1">Ring on Peg</button>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-r-cups" aria-labelledby="tab-r-cups">
+    <div class="task-head"><b>Cup in Cup</b><span>Nest one cup inside another.</span></div>
+    <figure class="pair"><video src="media/real-cups.mp4" poster="media/real-cups.jpg" width="1280" height="544" muted loop playsinline data-auto></video><span class="speed">4&times;</span><span class="side l">xArm7 &middot; training robot</span><span class="side r">Dobot CR5A &middot; <b>zero-shot</b></span></figure>
+    <div class="legend" style="margin-top:10px"><p>The same AFP checkpoint on both robots, one successful trial each, 4&times; the recording speed.</p></div>
+    <div class="bars-pair" style="margin-top:14px">
+<div><p class="bars-title">xArm7, success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:96%"></span></span><span class="val us">96%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:94%"></span></span><span class="val">94%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:82%"></span></span><span class="val">82%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:98%"></span></span><span class="val">98%</span>
+</div></div>
+<div><p class="bars-title">Dobot CR5A (zero-shot), success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:96%"></span></span><span class="val us">96%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:80%"></span></span><span class="val">80%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:70%"></span></span><span class="val">70%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:44%"></span></span><span class="val">44%</span>
+</div></div>
+    </div>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-r-stack" aria-labelledby="tab-r-stack" hidden>
+    <div class="task-head"><b>Block on Block</b><span>Stack one block on another.</span></div>
+    <figure class="pair"><video data-src="media/real-stack.mp4" poster="media/real-stack.jpg" width="1280" height="544" muted loop playsinline data-auto></video><span class="speed">4&times;</span><span class="side l">xArm7 &middot; training robot</span><span class="side r">Dobot CR5A &middot; <b>zero-shot</b></span></figure>
+    <div class="legend" style="margin-top:10px"><p>The same AFP checkpoint on both robots, one successful trial each, 4&times; the recording speed.</p></div>
+    <div class="bars-pair" style="margin-top:14px">
+<div><p class="bars-title">xArm7, success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:94%"></span></span><span class="val us">94%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:90%"></span></span><span class="val">90%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:74%"></span></span><span class="val">74%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:96%"></span></span><span class="val">96%</span>
+</div></div>
+<div><p class="bars-title">Dobot CR5A (zero-shot), success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:92%"></span></span><span class="val us">92%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:80%"></span></span><span class="val">80%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:52%"></span></span><span class="val">52%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:30%"></span></span><span class="val">30%</span>
+</div></div>
+    </div>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-r-banana" aria-labelledby="tab-r-banana" hidden>
+    <div class="task-head"><b>Banana in Box</b><span>Place a banana into a wooden box.</span></div>
+    <figure class="pair"><video data-src="media/real-banana.mp4" poster="media/real-banana.jpg" width="1280" height="544" muted loop playsinline data-auto></video><span class="speed">4&times;</span><span class="side l">xArm7 &middot; training robot</span><span class="side r">Dobot CR5A &middot; <b>zero-shot</b></span></figure>
+    <div class="legend" style="margin-top:10px"><p>The same AFP checkpoint on both robots, one successful trial each, 4&times; the recording speed.</p></div>
+    <div class="bars-pair" style="margin-top:14px">
+<div><p class="bars-title">xArm7, success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:88%"></span></span><span class="val us">88%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:84%"></span></span><span class="val">84%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:64%"></span></span><span class="val">64%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:86%"></span></span><span class="val">86%</span>
+</div></div>
+<div><p class="bars-title">Dobot CR5A (zero-shot), success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:80%"></span></span><span class="val us">80%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:60%"></span></span><span class="val">60%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:26%"></span></span><span class="val">26%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:22%"></span></span><span class="val">22%</span>
+</div></div>
+    </div>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="p-r-tower" aria-labelledby="tab-r-tower" hidden>
+    <div class="task-head"><b>Ring on Peg</b><span>Put a ring onto the peg of a wooden base.</span></div>
+    <figure class="pair"><video data-src="media/real-tower.mp4" poster="media/real-tower.jpg" width="1280" height="544" muted loop playsinline data-auto></video><span class="speed">4&times;</span><span class="side l">xArm7 &middot; training robot</span><span class="side r">Dobot CR5A &middot; <b>zero-shot</b></span></figure>
+    <div class="legend" style="margin-top:10px"><p>The same AFP checkpoint on both robots, one successful trial each, 4&times; the recording speed.</p></div>
+    <div class="bars-pair" style="margin-top:14px">
+<div><p class="bars-title">xArm7, success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:74%"></span></span><span class="val us">74%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:60%"></span></span><span class="val">60%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:4%"></span></span><span class="val">4%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:66%"></span></span><span class="val">66%</span>
+</div></div>
+<div><p class="bars-title">Dobot CR5A (zero-shot), success rate over 50 trials</p><div class="bars">
+<span class="lab us">AFP (ours)</span><span class="track"><span class="fill us" style="width:62%"></span></span><span class="val us">62%</span>
+<span class="lab">Mirage</span><span class="track"><span class="fill bl" style="width:24%"></span></span><span class="val">24%</span>
+<span class="lab">ARRO</span><span class="track"><span class="fill bl" style="width:2%"></span></span><span class="val">2%</span>
+<span class="lab">Vanilla DP</span><span class="track"><span class="fill bl" style="width:0%"></span></span><span class="val">0%</span>
+</div></div>
+    </div>
+  </div>
+  <p class="tnote" style="text-align:center">Success rates from Table&nbsp;III of the paper. Mirage is applied at test time to the Vanilla DP checkpoint; ARRO and Vanilla DP are trained on the same xArm7 demonstrations with the same diffusion head. Execution was slowed 2&times; on both robots; speeds are given relative to the recording.</p>
+</section>
+
+<section class="block wrap" id="video">
+  <div class="prose center">
+    <h2>Video</h2>
+  </div>
+  <p class="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>This video has sound: it opens with music. Please check your volume before playing.</p>
+  <figure class="media" style="margin-top:6px"><video src="media/AFP-video.mp4" poster="media/AFP-video.jpg" width="1280" height="720" controls preload="none" playsinline></video></figure>
+  <p class="cap">Narrated overview with subtitles (2:21, with sound).</p>
+</section>
+
+<section class="block wrap narrow" id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bib">
+    <button class="copy" type="button" data-target="bibtex-text">Copy</button>
+<pre id="bibtex-text">@article{zhong2026afp,
+  title   = {A Policy That Has Never Seen Its Robot: Action Fields for Visuomotor Imitation},
+  author  = {Zhong, Qilin and Zhang, Xuji and Zhang, Zichen and Di, Jian and Li, Kun and Li, Zerui and Lv, Wenjun},
+  journal = {arXiv preprint arXiv:2612.01430},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>Last updated: December 2026 &middot; <a href="../research/">More research</a></p>
+</footer>
+
+<script src="../assets/works.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
